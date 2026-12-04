@@ -30,16 +30,16 @@ app.use('/api/reminders', reminderRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/events', eventRoutes);
 
-// serves frontend files from public
-app.use(express.static(path.join(__dirname, "..")));
+// serves frontend files from the backend folder
+app.use(express.static(__dirname));
 
 // dashboard is the homepage
-app.get("/", (req, res) => {
-    res.sendFile(path.join(__dirname, "..", "dashboard.html"));
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'dashboard.html'));
 });
 
-// starts server
-app.listen(PORT, "0.0.0.0", () => {
+// starts server for Railway or local use
+app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server is running on port ${PORT}`);
 });
 
