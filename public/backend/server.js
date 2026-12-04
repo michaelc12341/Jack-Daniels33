@@ -31,8 +31,7 @@ app.use('/api/categories', categoryRoutes);
 app.use('/api/events', eventRoutes);
 
 // serves frontend files from the backend folder
-app.use(express.static(__dirname));
-
+app.use(express.static(__dirname, { index: false }));
 // dashboard is the homepage
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'dashboard.html'));
