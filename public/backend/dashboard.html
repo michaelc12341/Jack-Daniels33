@@ -5,8 +5,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Calendar Dashboard</title>
-  <link href="../public/css/bootstrap.min.css" rel="stylesheet">
-  <link href="../public/css/dashboard-styles.css" rel="stylesheet">
+  <link href="/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/css/dashboard-styles.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
 </head>
 <body>
@@ -415,7 +415,7 @@
       }
       if ('cID' in values) values.cID = values.cID ? Number(values.cID) : null;
       try {
-        const response = await fetch(`http://localhost:3000${endpoint}`, {
+        const response = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ ...values, uID: Number(uID) })
@@ -617,7 +617,7 @@
       if (!uID) return;
       
       try {
-        const response = await fetch(`http://localhost:3000/api/categories/${uID}`);
+        const response = await fetch(`/api/categories/${uID}`);
         if (!response.ok) throw new Error('Categories could not be loaded.');
         const data = await response.json();
         const categories = data.categories || [];
@@ -739,7 +739,7 @@
         task: { endpoint: `/api/tasks/complete/${id}`, field: 'doneT' },
         reminder: { endpoint: `/api/reminders/complete/${id}`, field: 'doneR' }
       }[kind];
-      const response = await fetch(`http://localhost:3000${config.endpoint}`, {
+      const response = await fetch(config.endpoint, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ completed })
@@ -767,7 +767,7 @@
         }
 
         try {
-          const base = 'http://localhost:3000';
+          const base = '';
           const [eventResponse, taskResponse, reminderResponse] = await Promise.all([
             fetch(`${base}/api/events/${encodeURIComponent(uID)}`),
             fetch(`${base}/api/tasks/${encodeURIComponent(uID)}`),
@@ -979,8 +979,8 @@
         // The backend should insert this JSON into its events table and return the saved event.
         const response = await fetch(
           editingEventId
-            ? `http://localhost:3000/api/events/update/${encodeURIComponent(editingEventId)}`
-            : 'http://localhost:3000/api/events/create',
+            ? `/api/events/update/${encodeURIComponent(editingEventId)}`
+            : '/api/events/create',
           {
           method: editingEventId ? 'PUT' : 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1036,7 +1036,7 @@
       if (!window.confirm('Delete this event and all of its recurring dates?')) return;
       deleteEventButton.disabled = true;
       try {
-        const response = await fetch(`http://localhost:3000/api/events/delete/${encodeURIComponent(eventId)}`, {
+        const response = await fetch(`/api/events/delete/${encodeURIComponent(eventId)}`, {
           method: 'DELETE'
         });
         const result = await response.json().catch(() => ({}));
@@ -1154,7 +1154,7 @@
         return;
       }
       try {
-        const response = await fetch(`http://localhost:3000${endpoint}/${encodeURIComponent(uID)}`);
+        const response = await fetch(`${endpoint}/${encodeURIComponent(uID)}`);
         if (!response.ok) throw new Error(`Could not load ${kind}s.`);
         const data = await response.json();
         const rows = Array.isArray(data) ? data : (data[key] || data.items || []);
