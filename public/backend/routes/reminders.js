@@ -2,12 +2,12 @@
 - File: reminders.js
 - Purpose: Defines Express REST API routes for creating, retrieving,
 -          updating, and deleting user reminders in the SQLite database
-- Dependencies: express, ../../../dbserver
+- Dependencies: express, ../dbserver
  */
 
 const express = require('express');
 const router = express.Router();
-const db = require('../../../dbserver'); // import sqlite database connection instance
+const db = require('../dbserver'); // import sqlite database connection instance
 
 /**
 - @route   GET /api/reminders/:uID
