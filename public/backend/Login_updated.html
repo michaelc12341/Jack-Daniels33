@@ -100,7 +100,7 @@
             submitButton.value = "Logging in...";
 // The fetch request is sent to the server's login endpoint, and the response is handled accordingly. If the login is successful, the user is redirected to the dashboard, and their email is stored in sessionStorage. If there's an error, an appropriate message is displayed.
             try {
-                const response = await fetch("http://localhost:3000/api/auth/login", {
+                const response = await fetch("/api/auth/login", {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json"

@@ -129,7 +129,7 @@
             submitButton.value = "Registering...";
 
             try {
-                const response = await fetch("http://localhost:3000/api/auth/register", {
+                const response = await fetch("/api/auth/register", {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json"
@@ -145,7 +145,7 @@
                 const result = await response.json().catch(() => ({}));
 // If the response is not OK, throw an error with the message from the server or a default message.
                 if (!response.ok) {
-                    throw new Error(result.message || "Registration failed. Please try again.");
+                    throw new Error(result.error || result.message || "Registration failed. Please try again.");
                 }
 
                 message.textContent = result.message || "Account created successfully. You can now log in.";

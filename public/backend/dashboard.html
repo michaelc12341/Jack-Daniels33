@@ -246,7 +246,7 @@
     function updateAccountDisplay() {
       const email = sessionStorage.getItem('loggedInEmail');
       const uID = getLoggedInUID();
-// If the user is logged in, show their email and account options; otherwise, show the login button.
+      // If the user is logged in, show their email and account options; otherwise, show the login button.
       if (email) {
         if (uID) {
           console.info('Signed-in database uID:', uID);
@@ -268,7 +268,8 @@
         dropdownLogoutButton.hidden = true;
       }
     }
-// Position the avatar dropdown menu relative to the avatar button, ensuring it stays within the viewport.
+
+    // Position the avatar dropdown menu relative to the avatar button, ensuring it stays within the viewport.
     function positionAvatarDropdown() {
       const buttonRect = avatarMenuButton.getBoundingClientRect();
       const margin = 12;
@@ -291,7 +292,8 @@
       avatarDropdown.style.top = `${top}px`;
       avatarDropdown.style.width = `${menuWidth}px`;
     }
-// Toggle the visibility of the avatar dropdown menu and update ARIA attributes accordingly.
+
+    // Toggle the visibility of the avatar dropdown menu and update ARIA attributes accordingly.
     function setAvatarMenuOpen(open) {
       avatarDropdown.hidden = !open;
       avatarMenuButton.setAttribute('aria-expanded', String(open));
@@ -300,6 +302,7 @@
         positionAvatarDropdown();
       }
     }
+
     // Update the account display when the page loads.
     updateAccountDisplay();
     window.addEventListener('resize', () => {
@@ -318,7 +321,8 @@
     document.addEventListener('click', (event) => {
       if (!event.target.closest('.avatar-menu-container')) setAvatarMenuOpen(false);
     });
-// Close the avatar dropdown when the Escape key is pressed, and return focus to the avatar button.
+
+    // Close the avatar dropdown when the Escape key is pressed, and return focus to the avatar button.
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && !avatarDropdown.hidden) {
         setAvatarMenuOpen(false);
@@ -329,15 +333,18 @@
     dropdownLoginButton.addEventListener('click', () => {
       window.location.href = loginButton.href;
     });
-// Clear the session storage and redirect to the login page when the user logs out.
+
+    // Clear the session storage and redirect to the login page when the user logs out.
     dropdownLogoutButton.addEventListener('click', () => {
       sessionStorage.removeItem('loggedInEmail');
+      sessionStorage.removeItem('loggedInUID');
       setAvatarMenuOpen(false);
       window.location.href = loginButton.href;
     });
 
     updateAccountDisplay();
-// Store the logged-in user's database uID in sessionStorage for later use.
+
+    // Store the logged-in user's database uID in sessionStorage for later use.
     const createChoices = document.getElementById('createChoices');
     const createPanels = {
       event: document.getElementById('eventCreatePanel'),
@@ -424,6 +431,9 @@
         if (!response.ok) throw new Error(result.message || result.error || 'Could not save this item.');
         messageElement.textContent = successText;
         form.reset();
+        form.querySelectorAll('[name="recurrenceFrequency"], [name="recurrenceEndDate"]').forEach(el => {
+          el.disabled = true;
+        });
         if (form === taskForm || form === reminderForm) {
           loadTasksAndReminders();
           calendar.refetchEvents();
@@ -490,7 +500,7 @@
       const startDate = sourceStart.slice(0, 10);
       const startClock = sourceStart.includes('T') ? sourceStart.slice(11, 16) : '';
       const endClock = sourceEnd.includes('T') ? sourceEnd.slice(11, 16) : '';
-      const allDay = calendarEvent.allDay || startClock === '00:00' && endClock.startsWith('23:59');
+      const allDay = calendarEvent.allDay || (startClock === '00:00' && endClock.startsWith('23:59'));
 
       resetEventEditor();
       editingEventId = props.recordID;
@@ -507,18 +517,13 @@
       document.getElementById('eventCategory').value = props.cID == null ? '' : String(props.cID);
       document.getElementById('eventRecurring').checked = Boolean(props.recurring);
       document.getElementById('eventRecurrenceFrequency').value = normalizeRecurrenceFrequency(props.recurringT || props.recurrenceFrequency);
-      document.getElementById('eventRecurrenceEndDate').value = props.recurrenceEndDate || '';
+      document.getElementById('eventRecurrenceEndDate').value = String(props.recurrenceEndDate || '').slice(0, 10);
       document.getElementById('eventRecurrenceFrequency').disabled = !props.recurring;
       document.getElementById('eventRecurrenceEndDate').disabled = !props.recurring;
       setEventFormOpen(true);
       showCreatePanel('event');
       document.getElementById('eventTitle').focus();
     }
-
-    document.getElementById('eventRecurring').addEventListener('change', (event) => {
-      document.getElementById('eventRecurrenceFrequency').disabled = !event.target.checked;
-      document.getElementById('eventRecurrenceEndDate').disabled = !event.target.checked;
-    });
 
     // Toggle the add event form.
     function setEventFormOpen(open) {
@@ -528,6 +533,7 @@
       addToggle.setAttribute('aria-expanded', String(open));
       if (open) document.getElementById('eventTitle').focus();
     }
+
     // Add event form toggle.
     addToggle.addEventListener('click', () => {
       setEventFormOpen(!addMenu.classList.contains('show'));
@@ -543,6 +549,7 @@
         setEventFormOpen(false);
       }
     });
+
     // Format event dates for display.
     function formatEventDate(event) {
       if (event.allDay) {
@@ -555,6 +562,7 @@
         hour: 'numeric', minute: '2-digit'
       });
     }
+
     // Render events in the sidebar.
     function renderSidebarEvents(events) {
       eventList.replaceChildren();
@@ -573,6 +581,7 @@
         eventList.appendChild(emptyMessage);
         return;
       }
+
       // Create a button for each event.
       sortedEvents.forEach((event) => {
         const eventButton = document.createElement('button');
@@ -585,10 +594,12 @@
         eventButton.setAttribute('aria-label',
           `${event.title}, ${event.start ? formatEventDate(event) : 'date not set'}`
         );
+
         // Create a span for the event title.
         const title = document.createElement('span');
         title.className = 'sidebar-event-title';
         title.textContent = event.title;
+
         // Create a span for the event date.
         const date = document.createElement('span');
         date.className = 'sidebar-event-date';
@@ -606,6 +617,7 @@
         eventList.appendChild(eventButton);
       });
     }
+
     // Load the user's categories. The API should return Category columns:
     // cID, name, and colorCat.
     const eventCategorySelect = document.getElementById('eventCategory');
@@ -638,7 +650,6 @@
         // Events can still be saved without a category (cID = NULL).
       }
     }
-
 
     function parseLocalDate(value) {
       if (!value) return null;
@@ -733,6 +744,32 @@
       return output;
     }
 
+    // Track per-occurrence completion locally so checking off one recurring date
+    // does not mark every past and future occurrence in the series as completed.
+    function getCompletedOccurrenceSet() {
+      try {
+        return new Set(JSON.parse(localStorage.getItem('completedOccurrences') || '[]'));
+      } catch {
+        return new Set();
+      }
+    }
+
+    function setOccurrenceCompleted(key, completed) {
+      const set = getCompletedOccurrenceSet();
+      if (completed) set.add(key);
+      else set.delete(key);
+      localStorage.setItem('completedOccurrences', JSON.stringify([...set]));
+    }
+
+    function clearSeriesOccurrenceCompletions(kind, id) {
+      const prefix = `${kind}-${id}-`;
+      const set = getCompletedOccurrenceSet();
+      for (const key of [...set]) {
+        if (key.startsWith(prefix)) set.delete(key);
+      }
+      localStorage.setItem('completedOccurrences', JSON.stringify([...set]));
+    }
+
     async function setItemCompleted(kind, id, completed) {
       const config = {
         event: { endpoint: `/api/events/complete/${id}`, field: 'doneE' },
@@ -787,100 +824,120 @@
           const eventRows = Array.isArray(eventData) ? eventData : (eventData.events || []);
           const taskRows = Array.isArray(taskData) ? taskData : (taskData.tasks || []);
           const reminderRows = Array.isArray(reminderData) ? reminderData : (reminderData.reminders || []);
-          console.log('Calendar API records:', {
-            events: eventRows.length, tasks: taskRows.length, reminders: reminderRows.length,
-            taskDates: taskRows.map(row => row.deadline),
-            reminderDates: reminderRows.map(row => row.dueRem)
-          });
+          const completedSet = getCompletedOccurrenceSet();
 
           const calendarEvents = eventRows.flatMap((item) => {
             const rawStart = String(item.startT || '').replace(' ', 'T');
             const rawEnd = String(item.endT || '').replace(' ', 'T');
             const categoryColor = item.colorCat || '#303fe8';
+            const isRecurring = isDatabaseTrue(item.recurring);
             const occurrences = expandOccurrences(
               item, rawStart, rawEnd, getRecurrenceFrequency(item),
-              isDatabaseTrue(item.recurring) && !isDatabaseTrue(item.doneE), item.recurrenceEndDate,
+              isRecurring, item.recurrenceEndDate,
               info.start, info.end
             );
-            return occurrences.map((occurrence, index) => ({
-              id: `event-${item.eID}-${index}`,
-              title: `${item.doneE ? '✓ ' : ''}${item.title || 'Untitled event'}`,
-              start: occurrence.start,
-              end: occurrence.end,
-              allDay: occurrence.allDay,
-              backgroundColor: item.doneE ? '#777777' : categoryColor,
-              borderColor: item.doneE ? '#555555' : categoryColor,
-              textColor: '#ffffff',
-              classNames: item.doneE ? ['calendar-item-completed'] : [],
-              extendedProps: {
-                itemType: 'event', recordID: item.eID, uID: item.uID, cID: item.cID,
-                description: item.desc || '', recurring: isDatabaseTrue(item.recurring),
-                recurrenceFrequency: getRecurrenceFrequency(item),
-                recurringT: getRecurrenceFrequency(item),
-                location: item.location || '', doneE: isDatabaseTrue(item.doneE),
-                categoryName: item.categoryName || '',
-                sourceStartT: rawStart, sourceEndT: rawEnd,
-                recurrenceEndDate: item.recurrenceEndDate || ''
-              }
-            }));
+            return occurrences.map((occurrence, index) => {
+              const occKey = `event-${item.eID}-${occurrence.start.slice(0, 10)}`;
+              const isDone = isRecurring
+                ? completedSet.has(occKey)
+                : isDatabaseTrue(item.doneE);
+              return {
+                id: `event-${item.eID}-${index}`,
+                title: `${isDone ? '✓ ' : ''}${item.title || 'Untitled event'}`,
+                start: occurrence.start,
+                end: occurrence.end,
+                allDay: occurrence.allDay,
+                backgroundColor: isDone ? '#777777' : categoryColor,
+                borderColor: isDone ? '#555555' : categoryColor,
+                textColor: '#ffffff',
+                classNames: isDone ? ['calendar-item-completed'] : [],
+                extendedProps: {
+                  itemType: 'event', recordID: item.eID, uID: item.uID, cID: item.cID,
+                  description: item.desc || '', recurring: isRecurring,
+                  recurrenceFrequency: getRecurrenceFrequency(item),
+                  recurringT: getRecurrenceFrequency(item),
+                  location: item.location || '', doneE: isDone,
+                  occurrenceKey: occKey,
+                  categoryName: item.categoryName || '',
+                  sourceStartT: rawStart, sourceEndT: rawEnd,
+                  recurrenceEndDate: item.recurrenceEndDate || ''
+                }
+              };
+            });
           }).filter(item => item.start);
 
           // Tasks and reminders appear on the calendar, but are excluded from
           // the Events sidebar by renderSidebarEvents().
           const taskCalendarEvents = taskRows.flatMap((item) => {
             const rawDate = item.deadline || item.dueT || item.dueDate || item.date || '';
+            const isRecurring = isDatabaseTrue(item.recurring);
             const occurrences = expandOccurrences(
               item, rawDate, null, getRecurrenceFrequency(item),
-              isDatabaseTrue(item.recurring) && !isDatabaseTrue(item.doneT), item.recurrenceEndDate,
+              isRecurring, item.recurrenceEndDate,
               info.start, info.end
             );
             const categoryColor = categoryColors.get(String(item.cID)) || '#2878b5';
-            return occurrences.map((occurrence, index) => ({
-              id: `task-${item.tID}-${index}`,
-              title: `${item.doneT ? '✓ ' : ''}Task: ${item.title || 'Untitled task'}`,
-              start: occurrence.start,
-              allDay: occurrence.allDay,
-              backgroundColor: item.doneT ? '#777777' : categoryColor,
-              borderColor: item.doneT ? '#555555' : categoryColor,
-              textColor: '#ffffff',
-              classNames: item.doneT ? ['calendar-item-completed'] : [],
-              extendedProps: {
-                itemType: 'task', recordID: item.tID, uID: item.uID, cID: item.cID,
-                description: item.desc || item.description || '',
-                recurring: isDatabaseTrue(item.recurring),
-                recurrenceFrequency: getRecurrenceFrequency(item),
-                recurringT: getRecurrenceFrequency(item),
-                doneT: Boolean(item.doneT)
-              }
-            }));
+            return occurrences.map((occurrence, index) => {
+              const occKey = `task-${item.tID}-${occurrence.start.slice(0, 10)}`;
+              const isDone = isRecurring
+                ? completedSet.has(occKey)
+                : isDatabaseTrue(item.doneT);
+              return {
+                id: `task-${item.tID}-${index}`,
+                title: `${isDone ? '✓ ' : ''}Task: ${item.title || 'Untitled task'}`,
+                start: occurrence.start,
+                allDay: occurrence.allDay,
+                backgroundColor: isDone ? '#777777' : categoryColor,
+                borderColor: isDone ? '#555555' : categoryColor,
+                textColor: '#ffffff',
+                classNames: isDone ? ['calendar-item-completed'] : [],
+                extendedProps: {
+                  itemType: 'task', recordID: item.tID, uID: item.uID, cID: item.cID,
+                  description: item.desc || item.description || '',
+                  recurring: isRecurring,
+                  recurrenceFrequency: getRecurrenceFrequency(item),
+                  recurringT: getRecurrenceFrequency(item),
+                  doneT: isDone,
+                  occurrenceKey: occKey
+                }
+              };
+            });
           }).filter(item => item.start);
 
           const reminderCalendarEvents = reminderRows.flatMap((item) => {
             const rawDate = item.dueRem || item.remindT || item.reminderT || item.reminderDate || item.date || '';
+            const isRecurring = isDatabaseTrue(item.recurring);
             const occurrences = expandOccurrences(
               item, rawDate, null, getRecurrenceFrequency(item),
-              isDatabaseTrue(item.recurring) && !isDatabaseTrue(item.doneR), item.recurrenceEndDate,
+              isRecurring, item.recurrenceEndDate,
               info.start, info.end
             );
             const categoryColor = categoryColors.get(String(item.cID)) || '#9a5bb5';
-            return occurrences.map((occurrence, index) => ({
-              id: `reminder-${item.rID}-${index}`,
-              title: `${item.doneR ? '✓ ' : ''}Reminder: ${item.title || 'Untitled reminder'}`,
-              start: occurrence.start,
-              allDay: occurrence.allDay,
-              backgroundColor: item.doneR ? '#777777' : categoryColor,
-              borderColor: item.doneR ? '#555555' : categoryColor,
-              textColor: '#ffffff',
-              classNames: item.doneR ? ['calendar-item-completed'] : [],
-              extendedProps: {
-                itemType: 'reminder', recordID: item.rID, uID: item.uID, cID: item.cID,
-                description: item.desc || item.description || '',
-                recurring: isDatabaseTrue(item.recurring),
-                recurrenceFrequency: getRecurrenceFrequency(item),
-                recurringT: getRecurrenceFrequency(item),
-                doneR: Boolean(item.doneR)
-              }
-            }));
+            return occurrences.map((occurrence, index) => {
+              const occKey = `reminder-${item.rID}-${occurrence.start.slice(0, 10)}`;
+              const isDone = isRecurring
+                ? completedSet.has(occKey)
+                : isDatabaseTrue(item.doneR);
+              return {
+                id: `reminder-${item.rID}-${index}`,
+                title: `${isDone ? '✓ ' : ''}Reminder: ${item.title || 'Untitled reminder'}`,
+                start: occurrence.start,
+                allDay: occurrence.allDay,
+                backgroundColor: isDone ? '#777777' : categoryColor,
+                borderColor: isDone ? '#555555' : categoryColor,
+                textColor: '#ffffff',
+                classNames: isDone ? ['calendar-item-completed'] : [],
+                extendedProps: {
+                  itemType: 'reminder', recordID: item.rID, uID: item.uID, cID: item.cID,
+                  description: item.desc || item.description || '',
+                  recurring: isRecurring,
+                  recurrenceFrequency: getRecurrenceFrequency(item),
+                  recurringT: getRecurrenceFrequency(item),
+                  doneR: isDone,
+                  occurrenceKey: occKey
+                }
+              };
+            });
           }).filter(item => item.start);
 
           successCallback([
@@ -901,16 +958,20 @@
         const kind = props.itemType;
         if (kind === 'event') {
           const isCompleted = isDatabaseTrue(props.doneE);
-          const actionLabel = isCompleted ? 'reopen' : 'mark complete';
           const shouldMark = window.confirm(
             `Choose an action for this event:\n\nOK = ${isCompleted ? 'Reopen' : 'Mark complete'}\nCancel = Edit event`
           );
 
           if (shouldMark) {
-            try {
-              await setItemCompleted('event', props.recordID, !isCompleted);
-            } catch (error) {
-              window.alert(error.message);
+            if (props.recurring && props.occurrenceKey) {
+              setOccurrenceCompleted(props.occurrenceKey, !isCompleted);
+              calendar.refetchEvents();
+            } else {
+              try {
+                await setItemCompleted('event', props.recordID, !isCompleted);
+              } catch (error) {
+                window.alert(error.message);
+              }
             }
           } else {
             openEventEditor(info.event);
@@ -921,6 +982,11 @@
         const completedField = kind === 'task' ? 'doneT' : 'doneR';
         const nextValue = !Boolean(props[completedField]);
         if (!window.confirm(`${nextValue ? 'Mark' : 'Reopen'} this ${kind}?`)) return;
+        if (props.recurring && props.occurrenceKey) {
+          setOccurrenceCompleted(props.occurrenceKey, nextValue);
+          calendar.refetchEvents();
+          return;
+        }
         try {
           await setItemCompleted(kind, props.recordID, nextValue);
         } catch (error) {
@@ -929,6 +995,7 @@
       },
       eventsSet: renderSidebarEvents
     });
+
     // Render the calendar and load the user's database categories.
     calendar.render();
     loadCategories();
@@ -998,10 +1065,11 @@
               ? normalizeRecurrenceFrequency(document.getElementById('eventRecurrenceFrequency').value) : null,
             recurrenceEndDate: isRecurringEvent ? recurrenceEndDate : null,
             location: editingEventLocation,
-            doneE: editingEventDone
+            doneE: isRecurringEvent ? false : editingEventDone
           })
         });
-// The API should return the inserted Event row using its database names.
+
+        // The API should return the inserted Event row using its database names.
         const result = await response.json().catch(() => ({}));
         if (!response.ok) {
           throw new Error(result.message || result.error || 'The event could not be saved.');
@@ -1029,7 +1097,6 @@
       }
     });
 
-
     deleteEventButton.addEventListener('click', async () => {
       if (!editingEventId) return;
       const eventId = editingEventId;
@@ -1041,6 +1108,7 @@
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.message || result.error || 'The event could not be deleted.');
+        clearSeriesOccurrenceCompletions('event', eventId);
         resetEventEditor();
         setEventFormOpen(false);
         calendar.refetchEvents();
@@ -1079,6 +1147,8 @@
         return;
       }
 
+      const completedSet = getCompletedOccurrenceSet();
+
       items.forEach(item => {
         const card = document.createElement('article');
         card.className = 'planner-item';
@@ -1103,8 +1173,14 @@
         }
         detail.textContent = dateText || (kind === 'task' ? 'No due date' : 'No date set');
 
+        const isRecurring = isDatabaseTrue(item.recurring);
+        const id = kind === 'task' ? item.tID : item.rID;
+        const firstDateKey = dateValue ? formatLocalDateTime(parseLocalDate(dateValue) || new Date(), true) : '';
+        const occKey = `${kind}-${id}-${firstDateKey}`;
         const completedField = kind === 'task' ? 'doneT' : 'doneR';
-        const isCompleted = Boolean(item[completedField]);
+        const isCompleted = isRecurring && firstDateKey
+          ? completedSet.has(occKey)
+          : Boolean(item[completedField]);
         card.classList.toggle('planner-item-completed', isCompleted);
 
         const controls = document.createElement('label');
@@ -1114,9 +1190,15 @@
         checkbox.checked = isCompleted;
         checkbox.setAttribute('aria-label', `Mark ${title.textContent} complete`);
         checkbox.addEventListener('change', async () => {
+          if (isRecurring && firstDateKey) {
+            setOccurrenceCompleted(occKey, checkbox.checked);
+            card.classList.toggle('planner-item-completed', checkbox.checked);
+            calendar.refetchEvents();
+            return;
+          }
           checkbox.disabled = true;
           try {
-            await setItemCompleted(kind, kind === 'task' ? item.tID : item.rID, checkbox.checked);
+            await setItemCompleted(kind, id, checkbox.checked);
           } catch (error) {
             checkbox.checked = !checkbox.checked;
             window.alert(error.message);
@@ -1129,7 +1211,7 @@
         controls.append(checkbox, checkboxText);
         card.append(title, detail, controls);
 
-        if (isDatabaseTrue(item.recurring)) {
+        if (isRecurring) {
           const repeat = document.createElement('span');
           repeat.className = 'planner-item-repeat';
           repeat.textContent = `Repeats ${getRecurrenceFrequency(item)}`;
