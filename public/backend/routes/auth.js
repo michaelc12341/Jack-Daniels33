@@ -2,13 +2,13 @@
  * File: auth.js
  * Purpose: Defines Express REST API routes for user account registration and
  *          authentication using bcrypt password hashing and SQLite.
- * Dependencies: express, bcrypt, ../../../dbserver
+ * Dependencies: express, bcrypt, ../dbserver
  */
 
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcrypt');
-const db = require('../../../dbserver'); // import sqlite database connection instance
+const db = require('../dbserver'); // import sqlite database connection instance
 
 /**
  * @route   POST /api/auth/register
