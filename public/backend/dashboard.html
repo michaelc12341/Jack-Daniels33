@@ -126,7 +126,7 @@
           </div>
 
           <div class="create-form-panel" id="taskCreatePanel" hidden>
-            <h2>New task</h2>
+            <h2 id="taskFormHeading">New task</h2>
             <button type="button" class="create-back" data-create-back>← Back</button>
             <form id="taskForm">
               <label for="taskTitle">Task name</label>
@@ -153,14 +153,15 @@
             </div>
               <p class="event-form-message" id="taskFormMessage" role="status"></p>
               <div class="event-form-actions">
-                <button type="button" class="event-cancel" data-create-back>Cancel</button>
-                <button type="submit" class="event-submit">Save task</button>
+                <button type="button" class="event-cancel" id="deleteTask" hidden>Delete task</button>
+                <button type="button" class="event-cancel" id="cancelTask">Cancel</button>
+                <button type="submit" class="event-submit" id="saveTask">Save task</button>
               </div>
             </form>
           </div>
 
           <div class="create-form-panel" id="reminderCreatePanel" hidden>
-            <h2>New reminder</h2>
+            <h2 id="reminderFormHeading">New reminder</h2>
             <button type="button" class="create-back" data-create-back>← Back</button>
             <form id="reminderForm">
               <label for="reminderTitle">Reminder</label>
@@ -185,8 +186,9 @@
             </div>
               <p class="event-form-message" id="reminderFormMessage" role="status"></p>
               <div class="event-form-actions">
-                <button type="button" class="event-cancel" data-create-back>Cancel</button>
-                <button type="submit" class="event-submit">Save reminder</button>
+                <button type="button" class="event-cancel" id="deleteReminder" hidden>Delete reminder</button>
+                <button type="button" class="event-cancel" id="cancelReminder">Cancel</button>
+                <button type="submit" class="event-submit" id="saveReminder">Save reminder</button>
               </div>
             </form>
           </div>
@@ -353,6 +355,73 @@
       reminder: document.getElementById('reminderCreatePanel')
     };
 
+    const categoryForm = document.getElementById('categoryForm');
+    const taskForm = document.getElementById('taskForm');
+    const reminderForm = document.getElementById('reminderForm');
+
+    const eventForm = document.getElementById('eventForm');
+    const eventFormMessage = document.getElementById('eventFormMessage');
+    const cancelEvent = document.getElementById('cancelEvent');
+    const saveEventButton = document.getElementById('saveEvent');
+    const deleteEventButton = document.getElementById('deleteEvent');
+    const eventFormHeading = document.getElementById('eventFormHeading');
+    let editingEventId = null;
+    let editingEventDone = false;
+    let editingEventLocation = null;
+
+    const taskFormMessage = document.getElementById('taskFormMessage');
+    const cancelTask = document.getElementById('cancelTask');
+    const saveTaskButton = document.getElementById('saveTask');
+    const deleteTaskButton = document.getElementById('deleteTask');
+    const taskFormHeading = document.getElementById('taskFormHeading');
+    let editingTaskId = null;
+    let editingTaskDone = false;
+
+    const reminderFormMessage = document.getElementById('reminderFormMessage');
+    const cancelReminder = document.getElementById('cancelReminder');
+    const saveReminderButton = document.getElementById('saveReminder');
+    const deleteReminderButton = document.getElementById('deleteReminder');
+    const reminderFormHeading = document.getElementById('reminderFormHeading');
+    let editingReminderId = null;
+    let editingReminderDone = false;
+
+    function resetEventEditor() {
+      editingEventId = null;
+      editingEventDone = false;
+      editingEventLocation = null;
+      eventForm.reset();
+      eventFormHeading.textContent = 'New event';
+      saveEventButton.textContent = 'Save event';
+      deleteEventButton.hidden = true;
+      document.getElementById('eventRecurrenceFrequency').disabled = true;
+      document.getElementById('eventRecurrenceEndDate').disabled = true;
+      eventFormMessage.textContent = '';
+    }
+
+    function resetTaskEditor() {
+      editingTaskId = null;
+      editingTaskDone = false;
+      taskForm.reset();
+      taskFormHeading.textContent = 'New task';
+      saveTaskButton.textContent = 'Save task';
+      deleteTaskButton.hidden = true;
+      document.getElementById('taskRecurrenceFrequency').disabled = true;
+      document.getElementById('taskRecurrenceEndDate').disabled = true;
+      taskFormMessage.textContent = '';
+    }
+
+    function resetReminderEditor() {
+      editingReminderId = null;
+      editingReminderDone = false;
+      reminderForm.reset();
+      reminderFormHeading.textContent = 'New reminder';
+      saveReminderButton.textContent = 'Save reminder';
+      deleteReminderButton.hidden = true;
+      document.getElementById('reminderRecurrenceFrequency').disabled = true;
+      document.getElementById('reminderRecurrenceEndDate').disabled = true;
+      reminderFormMessage.textContent = '';
+    }
+
     function showCreateChoice() {
       Object.values(createPanels).forEach(panel => panel.hidden = true);
       createChoices.hidden = false;
@@ -369,15 +438,22 @@
     }
 
     document.querySelectorAll('[data-create-type]').forEach(button => {
-      button.addEventListener('click', () => showCreatePanel(button.dataset.createType));
+      button.addEventListener('click', () => {
+        const type = button.dataset.createType;
+        if (type === 'event') resetEventEditor();
+        if (type === 'task') resetTaskEditor();
+        if (type === 'reminder') resetReminderEditor();
+        showCreatePanel(type);
+      });
     });
     document.querySelectorAll('[data-create-back]').forEach(button => {
-      button.addEventListener('click', showCreateChoice);
+      button.addEventListener('click', () => {
+        resetEventEditor();
+        resetTaskEditor();
+        resetReminderEditor();
+        showCreateChoice();
+      });
     });
-
-    const categoryForm = document.getElementById('categoryForm');
-    const taskForm = document.getElementById('taskForm');
-    const reminderForm = document.getElementById('reminderForm');
 
     // Keep the frequency selector disabled unless its repeat checkbox is enabled.
     ['event', 'task', 'reminder'].forEach(prefix => {
@@ -391,7 +467,8 @@
       });
     });
 
-    async function submitNewItem(form, endpoint, messageElement, successText) {
+    async function submitNewItem(form, endpoint, messageElement, successText, options = {}) {
+      const { method = 'POST', extraBody = {}, onSuccess } = options;
       const uID = getLoggedInUID();
       if (!sessionStorage.getItem('loggedInEmail') || !uID) {
         messageElement.textContent = 'Please sign in again. Your login must save the database user ID.';
@@ -423,17 +500,21 @@
       if ('cID' in values) values.cID = values.cID ? Number(values.cID) : null;
       try {
         const response = await fetch(endpoint, {
-          method: 'POST',
+          method,
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...values, uID: Number(uID) })
+          body: JSON.stringify({ ...values, ...extraBody, uID: Number(uID) })
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.message || result.error || 'Could not save this item.');
+        if (onSuccess) {
+          onSuccess();
+        } else {
+          form.reset();
+          form.querySelectorAll('[name="recurrenceFrequency"], [name="recurrenceEndDate"]').forEach(el => {
+            el.disabled = true;
+          });
+        }
         messageElement.textContent = successText;
-        form.reset();
-        form.querySelectorAll('[name="recurrenceFrequency"], [name="recurrenceEndDate"]').forEach(el => {
-          el.disabled = true;
-        });
         if (form === taskForm || form === reminderForm) {
           loadTasksAndReminders();
           calendar.refetchEvents();
@@ -444,13 +525,21 @@
         }
         setTimeout(() => {
           messageElement.textContent = '';
-          showCreateChoice();
+          if (method === 'PUT') {
+            setEventFormOpen(false);
+          } else {
+            showCreateChoice();
+          }
         }, 900);
       } catch (error) {
-        messageElement.textContent = `${error.message} Check that the server has ${endpoint}.`;
+        messageElement.textContent = `${error.message} Check that the server supports ${method} ${endpoint}.`;
       } finally {
         submitButton.disabled = false;
-        submitButton.textContent = oldText;
+        submitButton.textContent = method === 'PUT' && form === taskForm && editingTaskId
+          ? 'Update task'
+          : (method === 'PUT' && form === reminderForm && editingReminderId
+            ? 'Update reminder'
+            : (form === taskForm ? 'Save task' : (form === reminderForm ? 'Save reminder' : oldText)));
       }
     }
 
@@ -459,39 +548,46 @@
       submitNewItem(categoryForm, '/api/categories/create',
         document.getElementById('categoryFormMessage'), 'Category saved.');
     });
+
     taskForm.addEventListener('submit', event => {
       event.preventDefault();
-      submitNewItem(taskForm, '/api/tasks/create',
-        document.getElementById('taskFormMessage'), 'Task saved.');
+      const isEditing = Boolean(editingTaskId);
+      const isRecurringTask = document.getElementById('taskRecurring').checked;
+      const endpoint = isEditing
+        ? `/api/tasks/update/${encodeURIComponent(editingTaskId)}`
+        : '/api/tasks/create';
+      submitNewItem(
+        taskForm,
+        endpoint,
+        taskFormMessage,
+        isEditing ? 'Task updated successfully.' : 'Task saved.',
+        {
+          method: isEditing ? 'PUT' : 'POST',
+          extraBody: isEditing ? { doneT: isRecurringTask ? false : editingTaskDone } : {},
+          onSuccess: resetTaskEditor
+        }
+      );
     });
+
     reminderForm.addEventListener('submit', event => {
       event.preventDefault();
-      submitNewItem(reminderForm, '/api/reminders/create',
-        document.getElementById('reminderFormMessage'), 'Reminder saved.');
+      const isEditing = Boolean(editingReminderId);
+      const isRecurringReminder = document.getElementById('reminderRecurring').checked;
+      const endpoint = isEditing
+        ? `/api/reminders/update/${encodeURIComponent(editingReminderId)}`
+        : '/api/reminders/create';
+      submitNewItem(
+        reminderForm,
+        endpoint,
+        reminderFormMessage,
+        isEditing ? 'Reminder updated successfully.' : 'Reminder saved.',
+        {
+          method: isEditing ? 'PUT' : 'POST',
+          extraBody: isEditing ? { doneR: isRecurringReminder ? false : editingReminderDone } : {},
+          onSuccess: resetReminderEditor
+        }
+      );
     });
-
-    const eventForm = document.getElementById('eventForm');
-    const eventFormMessage = document.getElementById('eventFormMessage');
-    const cancelEvent = document.getElementById('cancelEvent');
-    const saveEventButton = document.getElementById('saveEvent');
-    const deleteEventButton = document.getElementById('deleteEvent');
-    const eventFormHeading = document.getElementById('eventFormHeading');
-    let editingEventId = null;
-    let editingEventDone = false;
-    let editingEventLocation = null;
-
-    function resetEventEditor() {
-      editingEventId = null;
-      editingEventDone = false;
-      editingEventLocation = null;
-      eventForm.reset();
-      eventFormHeading.textContent = 'New event';
-      saveEventButton.textContent = 'Save event';
-      deleteEventButton.hidden = true;
-      document.getElementById('eventRecurrenceFrequency').disabled = true;
-      document.getElementById('eventRecurrenceEndDate').disabled = true;
-      eventFormMessage.textContent = '';
-    }
 
     function openEventEditor(calendarEvent) {
       const props = calendarEvent.extendedProps || {};
@@ -525,6 +621,55 @@
       document.getElementById('eventTitle').focus();
     }
 
+    function openTaskEditor(calendarEvent) {
+      const props = calendarEvent.extendedProps || {};
+      const sourceDate = String(props.sourceDeadline || calendarEvent.startStr || '').replace(' ', 'T').slice(0, 10);
+      const cleanTitle = props.rawTitle || String(calendarEvent.title || '').replace(/^✓\s*/, '').replace(/^Task:\s*/, '');
+
+      resetTaskEditor();
+      editingTaskId = props.recordID;
+      editingTaskDone = Boolean(props.doneT);
+      taskFormHeading.textContent = 'Edit task';
+      saveTaskButton.textContent = 'Update task';
+      deleteTaskButton.hidden = false;
+      document.getElementById('taskTitle').value = cleanTitle;
+      document.getElementById('taskDescription').value = props.description || '';
+      document.getElementById('taskDueDate').value = sourceDate;
+      document.getElementById('taskCategory').value = props.cID == null ? '' : String(props.cID);
+      document.getElementById('taskRecurring').checked = Boolean(props.recurring);
+      document.getElementById('taskRecurrenceFrequency').value = normalizeRecurrenceFrequency(props.recurringT || props.recurrenceFrequency);
+      document.getElementById('taskRecurrenceEndDate').value = String(props.recurrenceEndDate || '').slice(0, 10);
+      document.getElementById('taskRecurrenceFrequency').disabled = !props.recurring;
+      document.getElementById('taskRecurrenceEndDate').disabled = !props.recurring;
+      setEventFormOpen(true);
+      showCreatePanel('task');
+      document.getElementById('taskTitle').focus();
+    }
+
+    function openReminderEditor(calendarEvent) {
+      const props = calendarEvent.extendedProps || {};
+      const sourceDateTime = String(props.sourceDueRem || calendarEvent.startStr || '').replace(' ', 'T').slice(0, 16);
+      const cleanTitle = props.rawTitle || String(calendarEvent.title || '').replace(/^✓\s*/, '').replace(/^Reminder:\s*/, '');
+
+      resetReminderEditor();
+      editingReminderId = props.recordID;
+      editingReminderDone = Boolean(props.doneR);
+      reminderFormHeading.textContent = 'Edit reminder';
+      saveReminderButton.textContent = 'Update reminder';
+      deleteReminderButton.hidden = false;
+      document.getElementById('reminderTitle').value = cleanTitle;
+      document.getElementById('reminderDateTime').value = sourceDateTime;
+      document.getElementById('reminderDescription').value = props.description || '';
+      document.getElementById('reminderRecurring').checked = Boolean(props.recurring);
+      document.getElementById('reminderRecurrenceFrequency').value = normalizeRecurrenceFrequency(props.recurringT || props.recurrenceFrequency);
+      document.getElementById('reminderRecurrenceEndDate').value = String(props.recurrenceEndDate || '').slice(0, 10);
+      document.getElementById('reminderRecurrenceFrequency').disabled = !props.recurring;
+      document.getElementById('reminderRecurrenceEndDate').disabled = !props.recurring;
+      setEventFormOpen(true);
+      showCreatePanel('reminder');
+      document.getElementById('reminderTitle').focus();
+    }
+
     // Toggle the add event form.
     function setEventFormOpen(open) {
       addMenu.classList.toggle('show', open);
@@ -541,6 +686,16 @@
 
     cancelEvent.addEventListener('click', () => {
       resetEventEditor();
+      setEventFormOpen(false);
+    });
+
+    cancelTask.addEventListener('click', () => {
+      resetTaskEditor();
+      setEventFormOpen(false);
+    });
+
+    cancelReminder.addEventListener('click', () => {
+      resetReminderEditor();
       setEventFormOpen(false);
     });
 
@@ -893,12 +1048,15 @@
                 classNames: isDone ? ['calendar-item-completed'] : [],
                 extendedProps: {
                   itemType: 'task', recordID: item.tID, uID: item.uID, cID: item.cID,
+                  rawTitle: item.title || '',
                   description: item.desc || item.description || '',
                   recurring: isRecurring,
                   recurrenceFrequency: getRecurrenceFrequency(item),
                   recurringT: getRecurrenceFrequency(item),
                   doneT: isDone,
-                  occurrenceKey: occKey
+                  occurrenceKey: occKey,
+                  sourceDeadline: rawDate,
+                  recurrenceEndDate: item.recurrenceEndDate || ''
                 }
               };
             });
@@ -929,12 +1087,15 @@
                 classNames: isDone ? ['calendar-item-completed'] : [],
                 extendedProps: {
                   itemType: 'reminder', recordID: item.rID, uID: item.uID, cID: item.cID,
+                  rawTitle: item.title || '',
                   description: item.desc || item.description || '',
                   recurring: isRecurring,
                   recurrenceFrequency: getRecurrenceFrequency(item),
                   recurringT: getRecurrenceFrequency(item),
                   doneR: isDone,
-                  occurrenceKey: occKey
+                  occurrenceKey: occKey,
+                  sourceDueRem: rawDate,
+                  recurrenceEndDate: item.recurrenceEndDate || ''
                 }
               };
             });
@@ -980,17 +1141,27 @@
         }
         if (!['task', 'reminder'].includes(kind)) return;
         const completedField = kind === 'task' ? 'doneT' : 'doneR';
-        const nextValue = !Boolean(props[completedField]);
-        if (!window.confirm(`${nextValue ? 'Mark' : 'Reopen'} this ${kind}?`)) return;
-        if (props.recurring && props.occurrenceKey) {
-          setOccurrenceCompleted(props.occurrenceKey, nextValue);
-          calendar.refetchEvents();
-          return;
-        }
-        try {
-          await setItemCompleted(kind, props.recordID, nextValue);
-        } catch (error) {
-          window.alert(error.message);
+        const isCompleted = isDatabaseTrue(props[completedField]);
+        const shouldMark = window.confirm(
+          `Choose an action for this ${kind}:\n\nOK = ${isCompleted ? 'Reopen' : 'Mark complete'}\nCancel = Edit ${kind}`
+        );
+
+        if (shouldMark) {
+          const nextValue = !isCompleted;
+          if (props.recurring && props.occurrenceKey) {
+            setOccurrenceCompleted(props.occurrenceKey, nextValue);
+            calendar.refetchEvents();
+            if (!plannerSidebar.hidden) loadTasksAndReminders();
+            return;
+          }
+          try {
+            await setItemCompleted(kind, props.recordID, nextValue);
+          } catch (error) {
+            window.alert(error.message);
+          }
+        } else {
+          if (kind === 'task') openTaskEditor(info.event);
+          else openReminderEditor(info.event);
         }
       },
       eventsSet: renderSidebarEvents
@@ -1116,6 +1287,52 @@
         eventFormMessage.textContent = `${error.message} Check that the server supports DELETE /api/events/delete/:eID.`;
       } finally {
         deleteEventButton.disabled = false;
+      }
+    });
+
+    deleteTaskButton.addEventListener('click', async () => {
+      if (!editingTaskId) return;
+      const taskId = editingTaskId;
+      if (!window.confirm('Delete this task and all of its recurring dates?')) return;
+      deleteTaskButton.disabled = true;
+      try {
+        const response = await fetch(`/api/tasks/delete/${encodeURIComponent(taskId)}`, {
+          method: 'DELETE'
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || result.error || 'The task could not be deleted.');
+        clearSeriesOccurrenceCompletions('task', taskId);
+        resetTaskEditor();
+        setEventFormOpen(false);
+        calendar.refetchEvents();
+        if (!plannerSidebar.hidden) loadTasksAndReminders();
+      } catch (error) {
+        taskFormMessage.textContent = `${error.message} Check that the server supports DELETE /api/tasks/delete/:tID.`;
+      } finally {
+        deleteTaskButton.disabled = false;
+      }
+    });
+
+    deleteReminderButton.addEventListener('click', async () => {
+      if (!editingReminderId) return;
+      const reminderId = editingReminderId;
+      if (!window.confirm('Delete this reminder and all of its recurring dates?')) return;
+      deleteReminderButton.disabled = true;
+      try {
+        const response = await fetch(`/api/reminders/delete/${encodeURIComponent(reminderId)}`, {
+          method: 'DELETE'
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || result.error || 'The reminder could not be deleted.');
+        clearSeriesOccurrenceCompletions('reminder', reminderId);
+        resetReminderEditor();
+        setEventFormOpen(false);
+        calendar.refetchEvents();
+        if (!plannerSidebar.hidden) loadTasksAndReminders();
+      } catch (error) {
+        reminderFormMessage.textContent = `${error.message} Check that the server supports DELETE /api/reminders/delete/:rID.`;
+      } finally {
+        deleteReminderButton.disabled = false;
       }
     });
 
